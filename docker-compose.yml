@@ -1,0 +1,76 @@
+volumes:
+  db-volume:
+
+x-app-base: &app-base
+  build: .
+  restart: unless-stopped
+  env_file: .env
+  environment:
+    DB_HOST: postgres
+    RABBITMQ_HOST: rabbitmq
+  depends_on:
+    postgres:
+      condition: service_healthy
+    rabbitmq:
+      condition: service_healthy
+
+services:
+  api:
+    <<: *app-base
+    container_name: ${COMPOSE_PROJECT_NAME}_api
+    command: uvicorn src.app.fastapi:app --host 0.0.0.0 --port 8000
+    ports:
+      - '8000:8000'
+
+  consumer:
+    <<: *app-base
+    container_name: ${COMPOSE_PROJECT_NAME}_consumer
+    command: faststream run src.app.consumer:app
+
+  outbox:
+    <<: *app-base
+    container_name: ${COMPOSE_PROJECT_NAME}_outbox
+    command: python -m src.app.outbox
+
+  postgres:
+    image: postgres:17
+    container_name: ${COMPOSE_PROJECT_NAME}_postgres
+    restart: unless-stopped
+    volumes:
+      - db-volume:/var/lib/postgresql/data
+      - ./probes:/probes:ro
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - '5432:5432'
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ['CMD-SHELL', '/probes/postgres_healthcheck.sh']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: ${COMPOSE_PROJECT_NAME}_rabbitmq
+    restart: unless-stopped
+    volumes:
+      - ./probes:/probes:ro
+    ports:
+      - '5672:5672'
+      - '15672:15672'
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ['CMD-SHELL', '/probes/rabbitmq_healthcheck.sh']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s

@@ -1,0 +1,58 @@
+[project]
+name = "payment-service"
+version = "0.1.0"
+description = "Async payment processing microservice"
+requires-python = ">=3.13"
+dependencies = [
+    "alembic>=1.18.4",
+    "asyncpg>=0.31.0",
+    "fastapi>=0.115.0",
+    "faststream[rabbit,cli]>=0.6.7",
+    "greenlet>=3.2.4",
+    "pydantic-settings>=2.13.1",
+    "sqlalchemy>=2.0.48",
+    "uvicorn>=0.34.0",
+    "httpx>=0.28.1",
+]
+
+[tool.uv]
+package = false
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = [
+    "ruff>=0.12.12",
+    "pytest>=8.3.5",
+    "pytest-asyncio>=1.1.0",
+    "polyfactory>=2.22.0",
+]
+
+[tool.ruff]
+target-version = 'py313'
+line-length = 120
+lint.select = [
+    "E", "W", "F", "B", "TID", "Q", "SIM", "ICN", "ISC", "TCH", "UP",
+    "INT", "I", "YTT", "FA", "C90", "C4", "PIE", "RSE", "PGH",
+    "D201", "D204", "D206", "D207", "D208", "D209", "D210", "D211",
+    "D213", "D300", "D301", "D402", "D412", "D414", "G004", "T201",
+]
+lint.ignore = ["Q000", "Q003", "ISC001", "B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.format]
+quote-style = "single"
+
+[tool.pytest.ini_options]
+addopts = "-s"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+testpaths = ["tests"]
+

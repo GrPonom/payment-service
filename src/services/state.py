@@ -1,0 +1,3 @@
+from src.use_cases.process_payment import ProcessPaymentUseCase
+
+process_service: ProcessPaymentUseCase
